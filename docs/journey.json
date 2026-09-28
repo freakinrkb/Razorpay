@@ -42,7 +42,7 @@
    "commit": "b6dc63c · Idempotency added",
    "stats": "5 files · +204 lines",
    "tagline": "Same POST twice with the same key = one charge, one replayed response.",
-   "recall": "Filter runs before controllers. Key scope is merchantId:key. IN_PROGRESS (30s) blocks doubles, COMPLETED (24h) replays the saved response.",
+    "recall": "Filter runs before controllers. Key scope is merchantId:key. IN_PROGRESS (30s) blocks doubles, COMPLETED (24h) replays the saved response. Sep 22 (microservices af044ca): payment-service replays at the service layer too — POST /api/payments with X-Idempotency-Key returns the existing PaymentResponse via PaymentAuthorizationRecorder instead of creating a second payment; missing key falls back to a random UUID.",
    "files": [
     "src/main/java/com/example/razorpay/common/idempotency/IdempotencyFilter.java",
     "src/main/java/com/example/razorpay/common/idempotency/RedisIdempotencyStore.java",
@@ -118,7 +118,7 @@
    "date": "uncommitted",
    "id": "phase-4",
    "status": "done",
-   "title": "Phase 4 — Webhook Delivery + DLQ (YOU ARE HERE)",
+    "title": "Phase 4 — Webhook Delivery + DLQ",
    "commit": "6211401 · webhook pipeline + lookup split",
    "stats": "22 files · +758/−38 · committed Sep 16",
    "tagline": "Kafka → signed POST with retries → dead-letter when hopeless. Shipped Sep 16.",
@@ -166,38 +166,38 @@
    "tagline": "Nightly engine that pays merchants — shipped Sep 16.",
    "title": "Phase 5 — Settlement runtime"
   },
+   {
+    "checklist": [
+     "Open Razorpay-Microservices: 9 top-level dirs (gateway, merchant, payment, ops, vault, config, discovery, common-lib, observability)",
+     "Hit each service on :8080 / :9010 / :9020 / :9030 / :9040",
+     "Trace a payment → vault Feign call end-to-end"
+    ],
+    "commit": "extraction: 7 services + platform (Razorpay-Microservices, af044ca Sep 22)",
+    "date": "2026-09-22",
+    "howto": [
+     "Browse https://github.com/freakinrkb/Razorpay-Microservices",
+     "Compare merchant/ package vs merchant-service dir — near 1:1 move",
+     "Run one service standalone with local defaults from config-service / razorpay-config (private mirror)"
+    ],
+    "id": "phase-6",
+    "nodes": [
+     "merchant-svc",
+     "payment-svc",
+     "ops-svc",
+     "vault-svc"
+    ],
+    "recall": "Sep 18–22: bounded contexts extracted into Razorpay-Microservices — merchant 52 files (identity + internal controllers), payment 62 (Vault/Customer Feign), operations 41 (Merchant/Payment Feign), vault 24 (internal controller), gateway 18, config 8, discovery 8. The Sep-16 lookup services became the inter-service seams. Sep 22 (af044ca): Payment/Operations/Vault Application classes enabled with @EnableFeignClients + @EnableScheduling + @EnableJpaAuditing + @EnableSchedulerLock so Feign, schedulers and auditing actually boot.",
+    "stats": "merchant 52 · payment 62 · ops 41 · vault 24 · gateway 18 · config 8 · discovery 8",
+    "status": "done",
+    "tagline": "Seams became services — extraction done Sep 18, boot wiring finished Sep 22.",
+    "title": "Phase 6 — Service seams"
+   },
   {
-   "checklist": [
-    "Open Razorpay-Microservices: 4 service dirs + common-lib",
-    "Hit each service on :9010 / :9020 / :9030 / :9040",
-    "Trace a payment → vault Feign call end-to-end"
-   ],
-   "commit": "extraction: 4 bounded-context services (Razorpay-Microservices)",
-   "date": "by Sun",
-   "howto": [
-    "Browse https://github.com/freakinrkb/Razorpay-Microservices",
-    "Compare merchant/ package vs merchant-service dir — near 1:1 move",
-    "Run one service standalone with local defaults from razorpay-config"
-   ],
-   "id": "phase-6",
-   "nodes": [
-    "merchant-svc",
-    "payment-svc",
-    "ops-svc",
-    "vault-svc"
-   ],
-   "recall": "Sep 18: bounded contexts extracted into Razorpay-Microservices — merchant (identity + internal controllers), payment (Vault/Customer Feign), operations (Merchant/Payment Feign), vault (internal controller). The Sep-16 lookup services became the inter-service seams.",
-   "stats": "merchant 52 · payment 62 · ops 41 · vault 24",
-   "status": "done",
-   "tagline": "Seams became services — extraction done Sep 18.",
-   "title": "Phase 6 — Service seams"
-  },
-  {
-   "checklist": [
-    "Open common-lib: 66 files across shared packages",
-    "Confirm no permitAll SecurityConfig remains (security moved to gateway)",
-    "Verify services build against the jar, not copied sources"
-   ],
+    "checklist": [
+     "Open common-lib: 67 files across shared packages",
+     "Confirm no permitAll SecurityConfig remains (security moved to gateway)",
+     "Verify services build against the jar, not copied sources"
+    ],
    "commit": "common-lib: shared kernel (Razorpay-Microservices)",
    "date": "by Sun",
    "howto": [
@@ -210,61 +210,60 @@
     "ratelimit",
     "idempotency"
    ],
-   "recall": "common-lib (66 files): enums, entities, exceptions, rate-limit, idempotency, kafka, crypto-only security plus a header-to-context web filter so gateway identity propagates downstream. Optional JPA dep; direct masterKeyEncryptor bean (no duplicate).",
-   "stats": "66 files · enums/entities/exceptions/kafka/security",
-   "status": "done",
-   "tagline": "common/ graduates to a shared starter jar — done Sep 18.",
+    "recall": "common-lib (67 files): enums, entities, exceptions, rate-limit, idempotency, kafka, crypto-only security plus a header-to-context web filter so gateway identity propagates downstream. Optional JPA dep; direct masterKeyEncryptor bean (no duplicate). Sep 22 (661593d): observability folded into the starter — spring-boot-starter-zipkin + micrometer-registry-prometheus + zipkin-sender-urlconnection deps and ZipkinConfig auto-configuration (registered in AutoConfiguration.imports) so every service ships traces/metrics with no per-service wiring.",
+    "stats": "67 files · enums/entities/exceptions/kafka/security/observability",
+    "status": "done",
+    "tagline": "common/ graduates to a shared starter jar — done Sep 18, observability wired in Sep 22.",
    "title": "Phase 7 — common-lib extraction"
   },
   {
-   "checklist": [
-    "Open the gateway routes in razorpay-config/api-gateway-service.yml",
-    "Signup → gateway :8080 → routed to merchant :9010 with X-Merchant-Id injected",
-    "Kill a service → Eureka de-registers → gateway stops routing to it"
-   ],
-   "commit": "gateway + config + discovery (Razorpay-Microservices)",
-   "date": "by Sun",
-   "howto": [
-    "Browse https://github.com/freakinrkb/Razorpay-Microservices/tree/main/api-gateway-service",
-    "Read https://github.com/freakinrkb/razorpay-config — application.yml + 5 service files",
-    "Flip a route predicate in config, restart gateway, no rebuild"
-   ],
+    "checklist": [
+     "Open the gateway routes in config-service / razorpay-config/api-gateway-service.yml",
+     "Signup → gateway :8080 → routed to merchant :9010 with X-Merchant-Id injected",
+     "Kill a service → Eureka de-registers → gateway stops routing to it"
+    ],
+    "commit": "gateway + config + discovery (Razorpay-Microservices, Sep 18–22)",
+    "date": "2026-09-18",
+    "howto": [
+     "Browse https://github.com/freakinrkb/Razorpay-Microservices/tree/main/api-gateway-service",
+     "Read https://github.com/freakinrkb/Razorpay-Microservices/tree/main/config-service + local razorpay-config mirror (application.yml + 5 service files)",
+     "Flip a route predicate in config, restart gateway, no rebuild"
+    ],
    "id": "phase-8",
    "nodes": [
     "apigw",
     "discovery",
     "configsvr"
    ],
-   "recall": "api-gateway-service on :8080 with JWT + API-key filters and 4 lb:// routes (merchant/payment/vault/operations); config-service (:8888) backed by freakinrkb/razorpay-config (master, 6 yml, local defaults + k8s ${ENV} overrides); discovery-service (Eureka :8761). The security refactor: gateway owns auth, per-service chains stripped, trust-inbound-headers OFF, edge limit 200/min vs 100/min inside.",
+    "recall": "api-gateway-service on :8080 with JWT + API-key filters and 4 lb:// routes (merchant/payment/vault/operations); config-service (:8888) backed by the razorpay-config file set (6 yml: shared application.yml with virtual threads, PG/Redis/Kafka, Eureka + 5 service files, local defaults + k8s ${ENV} overrides, hikari capped 10 per service Sep 22); discovery-service (Eureka :8761). The security refactor: gateway owns auth, per-service chains stripped, trust-inbound-headers OFF, edge limit 200/min vs 100/min inside.",
    "stats": "gateway 18 files · config 6 yml · eureka :8761",
    "status": "done",
    "tagline": "Edge auth, central config, service registry — done Sep 18.",
    "title": "Phase 8 — Gateway + platform"
   },
-  {
-   "checklist": [
-    "Add actuator + Micrometer + Zipkin deps per service",
-    "Expose health,info,prometheus endpoints",
-    "Point tracing sender at zipkin:9411, sampling 1.0",
-    "Import teacher prometheus.yml + grafana provisioning (fix grafana/ path)"
-   ],
-   "commit": "teacher: Part-2 observability (dd856f3)",
-   "date": "by Sun",
-   "howto": [
-    "docker compose up observability/docker-compose.yml",
-    "Hit /actuator/prometheus on each service",
-    "Open Grafana :3000 (admin/admin), Zipkin :9411"
-   ],
-   "id": "phase-9",
-   "nodes": [
-    "infracore"
-   ],
-   "recall": "Teacher's Part-2: Prometheus scrapes :8080/9010/9020/9030/9040 every 5s, Grafana renders, Zipkin traces every request (sampling 1.0). Watch the compose mount path — repo has provisioning/, compose expects grafana/.",
-   "stats": "4 files + dep wiring",
-   "status": "next",
-   "tagline": "Metrics, dashboards, traces — Part-2 of the teacher.",
-   "title": "Phase 9 — Observability"
-  },
+   {
+    "checklist": [
+     "common-lib ships Zipkin + Prometheus deps via ZipkinConfig auto-configuration",
+     "docker compose up observability/docker-compose.yml → Zipkin :9411, Prometheus :9091, Grafana :3000",
+     "Hit /actuator/prometheus on each service, watch Service CPU & Memory dashboard"
+    ],
+    "commit": "661593d · feat(observability): zipkin+prometheus via common-lib (Sep 22)",
+    "date": "2026-09-22",
+    "howto": [
+     "docker compose -f observability/docker-compose.yml up -d (in Razorpay-Microservices)",
+     "Hit /actuator/prometheus on :8080 / :9010 / :9020 / :9030 / :9040",
+     "Open Grafana :3000 (admin/admin), Zipkin :9411"
+    ],
+    "id": "phase-9",
+    "nodes": [
+     "infracore"
+    ],
+    "recall": "Shipped Sep 22 (661593d): Zipkin + Prometheus folded into common-lib (ZipkinConfig bean reads management.zipkin.tracing.endpoint, registered in AutoConfiguration.imports), observability/ stack (zipkin:latest :9411, prom/prometheus :9091, grafana :3000 with Prometheus datasource + Service CPU & Memory dashboard), prometheus.yml scrapes gateway + 4 services every 5s. Sampling note: shared application.yml still at 0.1 — set 1.0 locally for full waterfalls.",
+    "stats": "observability/ 5 files + common-lib Zipkin wiring",
+    "status": "done",
+    "tagline": "Metrics, dashboards, traces — shipped Sep 22.",
+    "title": "Phase 9 — Observability"
+   },
   {
    "checklist": [
     "Apply namespace + configmap + secrets (ROTATE k8s-secrets.env — it's checked in!)",
@@ -284,7 +283,7 @@
     "apigw",
     "settle"
    ],
-   "recall": "Kind + Kustomize, ns razorpay-core. Postgres init creates 4 DBs (merchant/payment/operations/vault). Eureka is skipped in-cluster. Secrets file is committed — rotate before anything real.",
+    "recall": "Kind + Kustomize, ns razorpay-core. Postgres init creates 4 DBs (merchant/payment/operations/vault). Eureka is skipped in-cluster. Local observability (Phase 9, Sep 22) carries over — point the k8s manifests at the in-cluster Zipkin/Prometheus/Grafana instead of localhost ports. Secrets file is committed — rotate before anything real.",
    "stats": "17 manifests",
    "status": "next",
    "tagline": "Kind + Kustomize deploy — the Sunday finish line.",
@@ -329,12 +328,13 @@
    "col": 2,
    "row": 0,
    "phase": "phase-1",
-   "body": "OncePerRequestFilter on POST/PUT/PATCH. Claims merchantId:key via setIfAbsent. IN_PROGRESS=30s blocks concurrent doubles; COMPLETED=24h replays the cached response body. Conflict → 409.",
-   "files": [
-    "common/idempotency/IdempotencyFilter.java",
-    "common/idempotency/RedisIdempotencyStore.java"
-   ],
-   "recall": "Transparent — no controller code needed."
+    "body": "OncePerRequestFilter on POST/PUT/PATCH. Claims merchantId:key via setIfAbsent. IN_PROGRESS=30s blocks concurrent doubles; COMPLETED=24h replays the cached response body. Conflict → 409. Sep 22 (microservices): payment-service also replays at the service layer — initiate() with X-Idempotency-Key returns the existing PaymentResponse via PaymentAuthorizationRecorder.",
+    "files": [
+     "common/idempotency/IdempotencyFilter.java",
+     "common/idempotency/RedisIdempotencyStore.java",
+     "Razorpay-Microservices/payment-service (PaymentController + PaymentServiceImpl initiate)"
+    ],
+    "recall": "Transparent — no controller code needed. In microservices the key travels as a header into initiate()."
   },
   {
    "id": "customer",
@@ -501,20 +501,21 @@
    "col": 0,
    "row": 3,
    "phase": "phase-0",
-   "body": "services.docker-compose.yaml: postgres:18, redis:7 (appendonly), kafka KRaft + control-center. app.yaml: ddl-auto update, virtual threads on, fixed rate-limit, delivery redis-key webhook-retry batch 100.",
-   "files": [
-    "services.docker-compose.yaml",
-    "src/main/resources/application.yaml"
-   ],
-   "recall": "docker compose up -d is step zero of every demo."
+    "body": "services.docker-compose.yaml: postgres:18, redis:7 (appendonly), kafka KRaft + control-center. app.yaml: ddl-auto update, virtual threads on, fixed rate-limit, delivery redis-key webhook-retry batch 100. Sep 22 (microservices): observability/docker-compose.yml adds zipkin :9411, prometheus :9091, grafana :3000 alongside the core stack.",
+    "files": [
+     "services.docker-compose.yaml",
+     "src/main/resources/application.yaml",
+     "Razorpay-Microservices/observability/docker-compose.yml"
+    ],
+    "recall": "docker compose up -d is step zero of every demo. Observability stack lives in the microservices repo since Sep 22."
   },
   {
    "body": "Edge on :8080: public /v1/auth/**, /webhook/**, /actuator/** pass through; the rest need Basic keyId:secret or Bearer JWT (GatewayAuthFilter + handlers, trust-inbound-headers OFF). Routes: merchant /v1/auth+merchants, payment /v1/orders+payments, vault /v1/vault/**, operations /webhook/** — all lb:// via Eureka. Edge limit 200/min (fixed).",
    "col": 0,
-   "files": [
-    "Razorpay-Microservices/api-gateway-service (18 files: GatewayAuthFilter, Jwt/ApiKey handlers, routes)",
-    "razorpay-config/api-gateway-service.yml (routes, public paths, 200/min)"
-   ],
+    "files": [
+     "Razorpay-Microservices/api-gateway-service (18 files: GatewayAuthFilter, Jwt/ApiKey handlers, routes)",
+     "razorpay-config/api-gateway-service.yml (routes, public paths, 200/min — private mirror)"
+    ],
    "id": "apigw",
    "label": "API Gateway",
    "phase": "phase-8",
@@ -536,16 +537,17 @@
    "sub": "Eureka 8761"
   },
   {
-   "body": "Serves YAML from freakinrkb/razorpay-config (master, 6 files) on :8888: shared application.yml (virtual threads, PG/Redis/Kafka, Eureka) + per-service files with local defaults and k8s-profile ${ENV} overrides. Every service boots from it.",
-   "col": 2,
-   "files": [
-    "razorpay-config/application.yml (shared: threads, jpa, redis, kafka, eureka)",
-    "razorpay-config/{merchant,payment,operations,vault,api-gateway}-service.yml"
-   ],
-   "id": "configsvr",
-   "label": "Config Server",
-   "phase": "phase-8",
-   "recall": "Change config in git, restart services — no rebuilds.",
+    "body": "Serves YAML from the razorpay-config file set (6 files, private mirror) on :8888: shared application.yml (virtual threads, PG/Redis/Kafka, Eureka, tracing sampling 0.1, Zipkin endpoint) + per-service files with local defaults and k8s-profile ${ENV} overrides. Every service boots from it. Public code view: Razorpay-Microservices/config-service.",
+    "col": 2,
+    "files": [
+     "razorpay-config/application.yml (shared: threads, jpa, redis, kafka, eureka, tracing)",
+     "razorpay-config/{merchant,payment,operations,vault,api-gateway}-service.yml",
+     "Razorpay-Microservices/config-service (server code, public)"
+    ],
+    "id": "configsvr",
+    "label": "Config Server",
+    "phase": "phase-8",
+    "recall": "Change config in git, restart services — no rebuilds. Note: the config-data repo is private; service code is public under config-service.",
    "row": 4,
    "sub": ":8888 git-backed"
   },
@@ -624,9 +626,9 @@
  "meta": {
   "repo": "https://github.com/freakinrkb/Razorpay",
   "pages": "https://freakinrkb.github.io/Razorpay/",
-  "generated": "2026-09-10",
-  "howToExtend": "To add a phase: append an entry to phases[] in journey.json with matching node ids, then push — GitHub Pages redeploys automatically. Anchors #/phase-4 deep-link each card.",
-  "version": "v5-split",
+   "generated": "2026-09-28",
+   "howToExtend": "To add a phase: append an entry to phases[] in journey.json with matching node ids, then push — GitHub Pages redeploys automatically. Anchors #/phase-4 deep-link each card.",
+   "version": "v6-synced",
   "microservices": "https://github.com/freakinrkb/Razorpay-Microservices",
   "configRepo": "https://github.com/freakinrkb/razorpay-config"
  },
@@ -764,27 +766,27 @@
    "why": "Circuit breakers on Feign/adapter calls stop a dead vault-service from freezing payments; the single bulkhead guards the slow vault charge path.",
    "witty": "Fuses and bulkheads for the failure ship."
   },
-  {
-   "id": "t-shedlock",
-   "name": "ShedLock (@SchedulerLock)",
-   "ref": "payment-service/config/SchedularLockConfig.java",
-   "why": "One shared lock row so nightly settlement and outbox polling run on exactly one replica. Plain @Scheduled is unsafe at 2+ pods.",
-   "witty": "Only one cook in the nightly kitchen."
-  },
-  {
-   "id": "t-actuator",
-   "name": "Actuator + Micrometer + Prometheus",
-   "ref": "observability/prometheus.yml (scrape 5s, 5 targets)",
-   "why": "Each service exposes /actuator/prometheus; Prometheus scrapes gateway+4 services + config every 5s; Grafana provisioning renders dashboards.",
-   "witty": "Dials on every engine."
-  },
-  {
-   "id": "t-zipkin",
-   "name": "Zipkin tracing (:9411)",
-   "ref": "observability/docker-compose.yml (openzipkin/zipkin)",
-   "why": "micrometer-tracing ships every span (sampling 1.0) so a checkout can be followed gateway→payment→vault→kafka→ops in one waterfall.",
-   "witty": "Follow one rupee across 5 services."
-  },
+   {
+    "id": "t-shedlock",
+    "name": "ShedLock (@SchedulerLock)",
+    "ref": "PaymentServiceApplication.java + OperationsServiceApplication.java (@EnableSchedulerLock, Sep 22)",
+    "why": "One shared lock row so nightly settlement and outbox polling run on exactly one replica. Enabled on payment + operations apps Sep 22; plain @Scheduled is unsafe at 2+ pods.",
+    "witty": "Only one cook in the nightly kitchen."
+   },
+   {
+    "id": "t-actuator",
+    "name": "Actuator + Micrometer + Prometheus",
+    "ref": "Razorpay-Microservices/observability/prometheus.yml (scrape 5s, 5 targets) · common-lib/pom.xml (micrometer-registry-prometheus)",
+    "why": "Each service exposes /actuator/prometheus (exposure: health,info,prometheus in shared application.yml); Prometheus scrapes gateway+4 services every 5s; Grafana provisioning renders the Service CPU & Memory dashboard. Shipped Sep 22.",
+    "witty": "Dials on every engine."
+   },
+   {
+    "id": "t-zipkin",
+    "name": "Zipkin tracing (:9411)",
+    "ref": "Razorpay-Microservices/observability/docker-compose.yml (openzipkin/zipkin) · common-lib ZipkinConfig",
+    "why": "micrometer-tracing ships spans via the common-lib ZipkinConfig sender (endpoint management.zipkin.tracing.endpoint, auto-configured) so a checkout can be followed gateway→payment→vault→kafka→ops in one waterfall. Shipped Sep 22; local sampling still 0.1 — set 1.0 for full traces.",
+    "witty": "Follow one rupee across 5 services."
+   },
   {
    "id": "t-k8s",
    "name": "K8s: Kind + Kustomize",
@@ -792,13 +794,13 @@
    "why": "ns razorpay-core; stateful postgres (4 DBs)/redis/kafka/zipkin/prometheus/grafana + 6 service deployments; gateway on NodePort 30080. Secrets via secretGenerator (rotate the checked-in env file!).",
    "witty": "Sunday's finish line."
   },
-  {
-   "id": "t-configrepo",
-   "name": "Config repo (razorpay-config)",
-   "ref": "master: application.yml + 5 service ymls",
-   "why": "Six files own every port, DB URL, topic, route and secret placeholder: local defaults for laptops, k8s-profile ${ENV} overrides for clusters. Config-server reads this repo; services never carry environment diffs in code.",
-   "witty": "One repo of YAML to rule the environments."
-  },
+   {
+    "id": "t-configrepo",
+    "name": "Config repo (razorpay-config, private mirror)",
+    "ref": "razorpay-config: application.yml + 5 service ymls · code: Razorpay-Microservices/config-service",
+    "why": "Six files own every port, DB URL, topic, route, tracing endpoint and secret placeholder: local defaults for laptops, k8s-profile ${ENV} overrides for clusters. Config-server reads this file set; services never carry environment diffs in code. Sep 22: hikari capped at 10 per service (shared pg max_connections=100).",
+    "witty": "One repo of YAML to rule the environments."
+   },
   {
    "id": "t-gwauth",
    "name": "Gateway-owned auth",
@@ -1140,9 +1142,57 @@
    "why": "One git repo (distributed-razrorpay-config) owns all ports, DB URLs, topics and routes across 7 services.",
    "title": "config import: configserver"
   },
-  {
-   "id": "ann-retry",
-   "group": "Cloud",
+   {
+    "id": "ann-feign-enable",
+    "group": "Cloud",
+    "title": "@EnableFeignClients",
+    "body": "Activates declarative HTTP clients on the application class. Without it, @FeignClient interfaces are never proxied and every inter-service call fails at startup.",
+    "examples": [
+     "payment-service/PaymentServiceApplication.java (@EnableFeignClients, Sep 22)",
+     "operations-service/OperationsServiceApplication.java (@EnableFeignClients, Sep 22)"
+    ],
+    "why": "Payment/Operations apps added this Sep 22 — before that their Feign clients to vault/merchant services were dead code.",
+    "pitfall": ""
+   },
+   {
+    "id": "ann-scheduling-enable",
+    "group": "Core",
+    "title": "@EnableScheduling",
+    "body": "Switches on @Scheduled processing for the whole application. Schedulers silently never fire without it.",
+    "examples": [
+     "payment-service/PaymentServiceApplication.java (@EnableScheduling, Sep 22)",
+     "operations-service/OperationsServiceApplication.java (@EnableScheduling, Sep 22)"
+    ],
+    "why": "Outbox polling, webhook dispatch and settlement all depend on it in the microservices.",
+    "pitfall": ""
+   },
+   {
+    "id": "ann-jpa-auditing",
+    "group": "JPA",
+    "title": "@EnableJpaAuditing",
+    "body": "Turns on auditing so @CreatedDate/@LastModifiedDate/BaseEntity audit fields are filled automatically, using the named auditor bean.",
+    "examples": [
+     "payment-service/PaymentServiceApplication.java (@EnableJpaAuditing(auditorAwareRef), Sep 22)",
+     "vault-service/VaultServiceApplication.java (@EnableJpaAuditing(auditorAwareRef), Sep 22)"
+    ],
+    "why": "Every service entity extends the shared audited base — without this the audit columns stay null.",
+    "pitfall": ""
+   },
+   {
+    "id": "ann-scheduler-lock",
+    "group": "Cloud",
+    "title": "@EnableSchedulerLock",
+    "body": "Enables ShedLock so @SchedulerLock jobs take a shared DB lock — only one replica runs each scheduled task.",
+    "examples": [
+     "payment-service/PaymentServiceApplication.java (@EnableSchedulerLock 10m, Sep 22)",
+     "operations-service/OperationsServiceApplication.java (@EnableSchedulerLock 10m, Sep 22)"
+    ],
+    "why": "Settlement/outbox polling must not double-run when you scale to 2+ pods.",
+    "pitfall": ""
+   },
+   {
+    "id": "ann-retry",
+    "group": "Cloud",
    "title": "@Retry (Resilience4j)",
    "body": "Retries a failed call with backoff before giving up. The operations service retries merchant/payment Feign calls up to 3 attempts, 500ms apart.",
    "examples": [

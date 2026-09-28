@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Razorpay Clone — Animated Project Journey</title>
 <meta name="description" content="Interactive animated map of the Razorpay clone: phases, architecture, click-anything explanations.">
-<link rel="stylesheet" href="styles.css?v=v5">
+<link rel="stylesheet" href="styles.css?v=v6">
 </head>
 <body>
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -21,9 +21,9 @@
       <a class="btn ghost" href="#tech">Tech & patterns</a>
       <a class="btn ghost" id="repoLink" href="https://github.com/freakinrkb/Razorpay" target="_blank" rel="noopener">GitHub repo ↗</a>
     </div>
-    <div class="youarehere" id="youAreHere">✅ <strong>Shipped Sep 18:</strong> split to microservices (P6–P8) · <strong>Head:</strong> observability → k8s · <a href="#phase-9">jump ↓</a></div>
-    <div class="ver-badge">site v5-split · monolith → 4 services + gateway + config · hard-refresh if stale (Cmd+Shift+R)</div>
-    <div class="whatsnew">🆕 <strong>v5 — Split &amp; Wired:</strong> P6–P8 → done (extraction, common-lib 66 files, gateway :8080 + razorpay-config + Eureka), 4 clickable service nodes (:9010–:9040) with Feign/resilience numbers, gateway-owned auth story, stale-package caution resolved.</div>
+    <div class="youarehere" id="youAreHere">✅ <strong>Shipped Sep 22:</strong> observability (Zipkin + Prometheus + Grafana) + payment idempotency replay · <strong>Head:</strong> k8s deploy · <a href="#phase-10">jump ↓</a></div>
+    <div class="ver-badge">site v6-synced · monolith + 7 services + gateway + config + observability · hard-refresh if stale (Cmd+Shift+R)</div>
+    <div class="whatsnew">🆕 <strong>v6 — Observed &amp; Replayed:</strong> P9 → done (common-lib Zipkin wiring, observability stack :9411/:9091/:3000, 5-target Prometheus + Grafana dashboard), payment <code>X-Idempotency-Key</code> replay + Feign/scheduling/auditing boot enables (<code>af044ca</code>), hikari capped 10/service, config file set noted as private mirror.</div>
   </div>
   <div class="flow-strip" aria-hidden="true">
     <div class="flow-track" id="flowTrack"></div>
@@ -76,7 +76,7 @@
   <section id="patterns" class="section">
     <div class="section-head">
       <h2>Design patterns <span class="hint">— pattern → where → problem solved</span></h2>
-      <p>Twelve patterns, each traced to the files that implement it and the problem it kills here.</p>
+      <p>Twenty patterns, each traced to the files that implement it and the problem it kills here.</p>
     </div>
     <div class="grid" id="patGrid"></div>
   </section>
@@ -92,7 +92,7 @@
 </main>
 
 <footer>
-  <p>v5-split · Source: <code>docs/journey.json</code> · <a href="https://github.com/freakinrkb/Razorpay" target="_blank" rel="noopener">Razorpay (monolith)</a> · <a href="https://github.com/freakinrkb/Razorpay-Microservices" target="_blank" rel="noopener">Razorpay-Microservices</a> · <a href="https://github.com/freakinrkb/razorpay-config" target="_blank" rel="noopener">razorpay-config</a></p>
+  <p>v6-synced · Source: <code>docs/journey.json</code> · <a href="https://github.com/freakinrkb/Razorpay" target="_blank" rel="noopener">Razorpay (monolith)</a> · <a href="https://github.com/freakinrkb/Razorpay-Microservices" target="_blank" rel="noopener">Razorpay-Microservices</a> · <a href="https://github.com/freakinrkb/Razorpay-Microservices/tree/main/config-service" target="_blank" rel="noopener">config-service</a> · <a href="https://github.com/freakinrkb/Razorpay-Microservices/tree/main/observability" target="_blank" rel="noopener">observability</a></p>
 </footer>
 
 <div class="modal-backdrop" id="modalBackdrop" hidden>
@@ -105,6 +105,6 @@
   </div>
 </div>
 
-<script src="app.js?v=v5"></script>
+<script src="app.js?v=v6"></script>
 </body>
 </html>
