@@ -25,8 +25,10 @@ public record TokenizeRequest(
         @ExpiryYear
         Integer expiryYear,
 
+        @NotNull(message = "Customer ID is required")
         UUID customerId,
 
+        @NotBlank(message = "Card holder name is required")
         @Size(min = 3, message = "Card Holder Name should have at least 3 characters")
         String cardHolderName
 ) {

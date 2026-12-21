@@ -58,6 +58,7 @@ public class OrderServiceImpl implements OrderService {
         }
         OrderRecord order = OrderRecord.builder()
                 .merchantId(merchantId)
+                .customerId(customerId)
                 .amount(request.amount())
                 .receipt(request.receipt())
                 .orderStatus(OrderStatus.CREATED)

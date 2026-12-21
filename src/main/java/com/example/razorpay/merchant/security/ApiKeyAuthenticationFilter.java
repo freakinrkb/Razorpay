@@ -96,7 +96,11 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
 
         } catch (Exception e) {
-            handlerExceptionResolver.resolveException(request, response, null, e);
+            log.warn("Request processing failed", e);
+            var modelAndView = handlerExceptionResolver.resolveException(request, response, null, e);
+            if (modelAndView == null && !response.isCommitted()) {
+                throw new ServletException(e);
+            }
         }
 
     }
