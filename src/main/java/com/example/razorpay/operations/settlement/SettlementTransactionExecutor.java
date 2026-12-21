@@ -13,6 +13,10 @@ import com.example.razorpay.operations.entity.SettlementPaymentId;
 import com.example.razorpay.operations.repository.SettlementPaymentRepository;
 import com.example.razorpay.operations.repository.SettlementRepository;
 import com.example.razorpay.operations.settlement.dto.BankTransferResult;
+import com.example.razorpay.common.enums.PaymentEvent;
+import com.example.razorpay.common.enums.PaymentStatus;
+import com.example.razorpay.payment.repository.PaymentRepository;
+import com.example.razorpay.payment.statemachine.PaymentTransitionService;
 import com.example.razorpay.payment.api.PaymentLookupService;
 import com.example.razorpay.payment.entity.Payment;
 import com.example.razorpay.payment.outbox.OutboxEventPublisher;
@@ -43,10 +47,27 @@ public class SettlementTransactionExecutor {
     private final BankTransferProcessor bankTransferProcessor;
     // Todo: publisher inside it's own db
     private final OutboxEventPublisher outboxEventPublisher;
+    private final PaymentRepository paymentRepository;
+    private final PaymentTransitionService paymentTransitionService;
 
     @Transactional
     public void processForMerchant(UUID merchantId, LocalDate settlementDate) {
         List<Payment> unsettledPayments = paymentLookupService.findUnsettledCapturedPayments(merchantId);
+
+        // Guard against double settlement: a payment already linked to a
+        // non-FAILED settlement (e.g. still TRANSFER_PENDING) must not be
+        // picked up again by a concurrent/second run.
+        if (!unsettledPayments.isEmpty()) {
+            var alreadyLinked = settlementPaymentRepository
+                    .findByIdPaymentIdIn(unsettledPayments.stream().map(Payment::getId).toList())
+                    .stream()
+                    .filter(link -> link.getSettlement().getStatus() != SettlementStatus.FAILED)
+                    .map(link -> link.getId().getPaymentId())
+                    .collect(java.util.stream.Collectors.toSet());
+            unsettledPayments = unsettledPayments.stream()
+                    .filter(p -> !alreadyLinked.contains(p.getId()))
+                    .toList();
+        }
         if (unsettledPayments.isEmpty()) return;
 
         log.info("Processing {} unsettled payments for merchantId: {} on {} date",
@@ -115,11 +136,25 @@ public class SettlementTransactionExecutor {
             settlement.setStatus(SettlementStatus.PROCESSED);
             settlement.setProcessedAt(LocalDateTime.now());
             settlementRepository.save(settlement);
+
+            // Mark the settled payments CAPTURED -> SETTLED. Without this they keep
+            // matching findUnsettledCapturedPayments() and would be settled (paid
+            // out) again on the next run.
+            for (SettlementPayment link : settlementPaymentRepository.findBySettlement_Id(settlementId)) {
+                Payment settledPayment = paymentRepository.findByIdForUpdate(link.getId().getPaymentId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Payment", link.getId().getPaymentId()));
+                if (settledPayment.getStatus() == PaymentStatus.CAPTURED) {
+                    paymentTransitionService.apply(settledPayment, PaymentEvent.SETTLE);
+                    settledPayment.setSettledAt(LocalDateTime.now());
+                    paymentRepository.save(settledPayment);
+                }
+            }
+
             log.info("Settlement processed successfully, settlementId: {}", settlement.getId());
 
             outboxEventPublisher.publish(EventAggregateType.SETTLEMENT, settlementId,
                     "SETTLEMENT_PROCESSED", Map.of(
-                            "settlementId", settlement,
+                            "settlementId", settlement.getId().toString(),
                             "merchantId", settlement.getMerchantId(),
                             "status", settlement.getStatus().name(),
                             "settlementAmount", settlement.getNetAmount().getAmountUnits(),
@@ -132,7 +167,7 @@ public class SettlementTransactionExecutor {
             log.warn("Settlement failed, settlementId: {}", settlement.getId());
             outboxEventPublisher.publish(EventAggregateType.SETTLEMENT, settlementId,
                     "SETTLEMENT_FAILED", Map.of(
-                            "settlementId", settlement,
+                            "settlementId", settlement.getId().toString(),
                             "merchantId", settlement.getMerchantId(),
                             "status", settlement.getStatus().name(),
                             "settlementAmount", settlement.getNetAmount().getAmountUnits(),

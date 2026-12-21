@@ -9,7 +9,7 @@ import java.util.UUID;
 public interface ApiKeyService {
     ApiKeyCreateResponse create(UUID merchantId, @Valid CreateApiKeyRequest request);
 
-    ApiKeyService listByMerchant(UUID merchantId);
+    java.util.List<com.example.razorpay.merchant.dto.response.ApiKeyResponse> listByMerchant(UUID merchantId);
 
     void revoke(UUID merchantId, UUID keyId);
 

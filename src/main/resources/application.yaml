@@ -2,9 +2,9 @@ spring:
   application:
     name: razorpay
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:9090/razorpayDB}
-    username: ${DB_USER:rkb}
-    password: ${DB_PASS:rkb21}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/razorpay-db}
+    username: ${DB_USER:anuj}
+    password: ${DB_PASS:password}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -37,7 +37,7 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
-        spring.json.trusted.packages: "com.codingshuttle.razorpay.*"
+        spring.json.trusted.packages: "com.example.razorpay.*"
         spring.json.use.type.headers: false
         spring.json.value.default.type: java.util.LinkedHashMap
 
@@ -47,7 +47,7 @@ spring:
 
 
 vault:
-  master-key: asdf97asd9fuajsiodfua98s7dfyuajsildfhao8s7dfuoaisjfdioas98df7yua8s
+  master-key: ${VAULT_MASTER_KEY:4+F24T8G6l5g2/5UWsDVs6yktCWTRk9tQIrGF+Rph1I=}
 
 payment:
   simulator:
@@ -62,13 +62,13 @@ payment:
         min-delay-seconds: 1
         max-delay-seconds: 3
         success-rate: 95
-      NET_BANKING:
+      NETBANKING:
         min-delay-seconds: 4
         max-delay-seconds: 10
         success-rate: 80
 
 jwt:
-  secret-key: dont-use-in-prod-a9asd7fulasjdfaklsdfu98q3uhjdiosh897as9d8f7ua9osufdjilasdjf
+  secret-key: ${JWT_SECRET:dont-use-in-prod-a9asd7fulasjdfaklsdfu98q3uhjdiosh897as9d8f7ua9osufdjilasdjf}
 
 app:
   rate-limit:

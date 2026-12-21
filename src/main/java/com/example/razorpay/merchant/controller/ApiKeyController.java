@@ -30,10 +30,10 @@ public class ApiKeyController {
 
     @GetMapping
     public ResponseEntity<List<ApiKeyResponse>> listByMerchant() {
-        return ResponseEntity.ok((List<ApiKeyResponse>) apiKeyService.listByMerchant(merchantContext.getMerchantId()));
+        return ResponseEntity.ok(apiKeyService.listByMerchant(merchantContext.getMerchantId()));
     }
 
-    @DeleteMapping("/keyId")
+    @DeleteMapping("/{keyId}")
     public ResponseEntity<Void> revoke(@PathVariable UUID keyId) {
         apiKeyService.revoke(merchantContext.getMerchantId(), keyId);
         return ResponseEntity.noContent().build();

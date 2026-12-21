@@ -53,8 +53,8 @@ public class ApiKeyServiceImpl implements ApiKeyService {
     }
 
     @Override
-    public ApiKeyService listByMerchant(UUID merchantId) {
-        return (ApiKeyService) apiKeyMapper.toResponseList(apiKeyRepository.findByMerchant_Id(merchantId));
+    public java.util.List<com.example.razorpay.merchant.dto.response.ApiKeyResponse> listByMerchant(UUID merchantId) {
+        return apiKeyMapper.toResponseList(apiKeyRepository.findByMerchant_Id(merchantId));
     }
 
     @Transactional

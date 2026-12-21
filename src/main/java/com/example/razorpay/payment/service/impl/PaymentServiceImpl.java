@@ -4,12 +4,17 @@ import com.example.razorpay.common.enums.EventAggregateType;
 import com.example.razorpay.common.enums.OrderStatus;
 import com.example.razorpay.common.enums.PaymentEvent;
 import com.example.razorpay.common.enums.PaymentStatus;
+import com.example.razorpay.common.enums.RefundStatus;
 import com.example.razorpay.common.exception.BusinessRuleViolationException;
 import com.example.razorpay.common.exception.ResourceNotFoundException;
+import com.example.razorpay.common.entity.Money;
 import com.example.razorpay.payment.dto.request.PaymentInitRequest;
+import com.example.razorpay.payment.dto.request.RefundRequest;
 import com.example.razorpay.payment.dto.response.PaymentResponse;
+import com.example.razorpay.payment.dto.response.RefundResponse;
 import com.example.razorpay.payment.entity.OrderRecord;
 import com.example.razorpay.payment.entity.Payment;
+import com.example.razorpay.payment.entity.Refund;
 import com.example.razorpay.payment.gateway.PaymentGatewayRouter;
 import com.example.razorpay.payment.gateway.dto.PaymentRequest;
 import com.example.razorpay.payment.gateway.dto.PaymentResult;
@@ -18,6 +23,7 @@ import com.example.razorpay.payment.outbox.OutboxEventPublisher;
 import com.example.razorpay.payment.repository.OrderRepository;
 import com.example.razorpay.payment.repository.OutboxEventRepository;
 import com.example.razorpay.payment.repository.PaymentRepository;
+import com.example.razorpay.payment.repository.RefundRepository;
 import com.example.razorpay.payment.service.PaymentService;
 import com.example.razorpay.payment.statemachine.PaymentTransitionService;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +46,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentMapper paymentMapper;
     private final PaymentTransitionService paymentTransitionService;
     private final OutboxEventPublisher eventPublisher;
+    private final RefundRepository refundRepository;
 
     @Override
     @Transactional()
@@ -108,6 +115,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @Transactional
     public PaymentResponse capture(UUID merchantId, UUID paymentId) {
 
         Payment payment = paymentRepository.findByIdAndMerchantIdForUpdate(paymentId, merchantId)
@@ -146,6 +154,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @Transactional
     public void resolveAuthorization(UUID paymentId, boolean approve, String bankRef, String errorCode, String errorDescription) {
         Payment payment = paymentRepository.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
@@ -195,5 +204,58 @@ public class PaymentServiceImpl implements PaymentService {
                         "paymentMethod", payment.getMethod()
                 )
         );
+    }
+
+    @Override
+    public PaymentResponse getById(UUID merchantId, UUID paymentId) {
+        Payment payment = paymentRepository.findByIdAndMerchantId(paymentId, merchantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
+        return paymentMapper.toResponse(payment);
+    }
+
+    @Override
+    @Transactional
+    public RefundResponse refund(UUID merchantId, UUID paymentId, RefundRequest request) {
+        Payment payment = paymentRepository.findByIdAndMerchantIdForUpdate(paymentId, merchantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
+
+        Money refundAmount = (request != null && request.amount() != null) ? request.amount() : payment.getAmount();
+        if (!refundAmount.getCurrency().equals(payment.getAmount().getCurrency())
+                || refundAmount.getAmountUnits() <= 0
+                || refundAmount.getAmountUnits() > payment.getAmount().getAmountUnits()) {
+            throw new BusinessRuleViolationException("INVALID_REFUND_AMOUNT",
+                    "Refund amount must be positive, in the payment currency, and not exceed the payment amount");
+        }
+
+        paymentTransitionService.apply(payment, PaymentEvent.REFUND_INIT);
+
+        Refund refund = Refund.builder()
+                .payment(payment)
+                .merchantId(merchantId)
+                .amount(refundAmount)
+                .status(RefundStatus.PROCESSED)
+                .bankReference("SIM_REFUND_REF" + UUID.randomUUID().toString().substring(0, 8))
+                .notes(request != null ? request.notes() : null)
+                .processedAt(LocalDateTime.now())
+                .build();
+        refund = refundRepository.save(refund);
+
+        boolean fullRefund = refundAmount.getAmountUnits().equals(payment.getAmount().getAmountUnits());
+        if (fullRefund) {
+            paymentTransitionService.apply(payment, PaymentEvent.REFUND_COMPLETE);
+        }
+        payment = paymentRepository.save(payment);
+
+        eventPublisher.publish(EventAggregateType.REFUND, refund.getId(), "REFUND_CREATED",
+                Map.of("paymentId", payment.getId().toString(),
+                        "orderId", payment.getOrder().getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "refundId", refund.getId().toString(),
+                        "amountUnits", refundAmount.getAmountUnits(),
+                        "amountCurrency", refundAmount.getCurrency(),
+                        "refundStatus", refund.getStatus().name()
+                )
+        );
+        return new RefundResponse(refund.getId(), payment.getId(), merchantId, refund.getAmount(), refund.getStatus(), refund.getCreatedAt());
     }
 }
